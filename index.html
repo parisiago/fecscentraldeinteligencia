@@ -1,0 +1,1797 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FECS — Command Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* ══════════════════════════════════════════════════════
+   TOKENS
+══════════════════════════════════════════════════════ */
+:root {
+  --bg:          #08090e;
+  --bg1:         #0e1018;
+  --bg2:         #12151f;
+  --bg3:         #181c2a;
+  --border:      rgba(255,255,255,0.07);
+  --border-hi:   rgba(255,255,255,0.13);
+
+  --blue:        #3b6fff;
+  --blue-dim:    rgba(59,111,255,0.14);
+  --purple:      #8b5cf6;
+  --purple-dim:  rgba(139,92,246,0.14);
+  --orange:      #f97316;
+  --orange-dim:  rgba(249,115,22,0.12);
+  --green:       #10b981;
+  --green-dim:   rgba(16,185,129,0.12);
+  --red:         #ef4444;
+  --red-dim:     rgba(239,68,68,0.10);
+  --amber:       #f59e0b;
+
+  --t1: #f1f5ff;
+  --t2: #8896b3;
+  --t3: #4a567a;
+  --t4: #2a3254;
+
+  --sidebar-w:   248px;
+  --sidebar-col: 60px;
+  --topbar-h:    60px;
+  --radius:      12px;
+  --radius-lg:   18px;
+}
+
+*{ margin:0; padding:0; box-sizing:border-box; }
+body{ font-family:'Inter',sans-serif; background:var(--bg); color:var(--t1); overflow-x:hidden; }
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar{ width:4px; height:4px; }
+::-webkit-scrollbar-track{ background:transparent; }
+::-webkit-scrollbar-thumb{ background:var(--border-hi); border-radius:99px; }
+
+/* ── Keyframes ── */
+@keyframes fadeUp   { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+@keyframes fadeIn   { from{opacity:0} to{opacity:1} }
+@keyframes float    { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+@keyframes shimmer  { 0%{background-position:-800px 0} 100%{background-position:800px 0} }
+@keyframes pulse    { 0%,100%{opacity:1} 50%{opacity:0.5} }
+@keyframes slideIn  { from{opacity:0;transform:translateX(-12px)} to{opacity:1;transform:translateX(0)} }
+@keyframes glowPulse{ 0%,100%{opacity:0.4} 50%{opacity:0.7} }
+
+/* ══════════════════════════════════════════════════════
+   LANDING PAGE
+══════════════════════════════════════════════════════ */
+#landing {
+  min-height:100vh;
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  background:var(--bg);
+  position:relative;
+  overflow:hidden;
+}
+
+/* Background mesh */
+.landing-mesh {
+  position:absolute; inset:0; pointer-events:none;
+  background:
+    radial-gradient(ellipse 60% 50% at 20% 10%, rgba(59,111,255,0.12) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 60% at 80% 80%, rgba(139,92,246,0.10) 0%, transparent 70%),
+    radial-gradient(ellipse 40% 40% at 50% 50%, rgba(249,115,22,0.05) 0%, transparent 70%);
+}
+
+/* Animated grid lines */
+.landing-grid {
+  position:absolute; inset:0; pointer-events:none; opacity:0.25;
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size:60px 60px;
+  mask-image:radial-gradient(ellipse 80% 80% at 50% 50%, black 20%, transparent 100%);
+}
+
+.landing-inner {
+  position:relative; z-index:10;
+  text-align:center;
+  animation:fadeUp 0.9s ease both;
+}
+
+.landing-badge {
+  display:inline-flex; align-items:center; gap:7px;
+  background:rgba(59,111,255,0.1);
+  border:1px solid rgba(59,111,255,0.25);
+  border-radius:99px;
+  padding:5px 14px 5px 10px;
+  font-size:11px; font-weight:600; letter-spacing:0.5px;
+  color:rgba(147,179,255,0.9);
+  margin-bottom:28px;
+}
+.landing-badge-dot {
+  width:6px; height:6px; border-radius:50%;
+  background:var(--blue);
+  animation:pulse 2s ease infinite;
+}
+
+.landing-logo {
+  font-family:'Space Grotesk', sans-serif;
+  font-size:clamp(80px,14vw,140px);
+  font-weight:800;
+  letter-spacing:-6px;
+  line-height:0.88;
+  color:#fff;
+  margin-bottom:20px;
+  text-shadow:0 0 120px rgba(59,111,255,0.3);
+}
+
+.landing-title {
+  font-size:clamp(16px,2.5vw,22px);
+  font-weight:400;
+  color:var(--t2);
+  margin-bottom:10px;
+  letter-spacing:0.1px;
+}
+
+.landing-sub {
+  font-size:13px;
+  color:var(--t3);
+  margin-bottom:60px;
+}
+
+/* Event panels */
+.event-panels {
+  display:flex; gap:20px; flex-wrap:wrap; justify-content:center;
+  animation:fadeUp 0.9s 0.15s ease both;
+}
+
+.event-panel {
+  position:relative;
+  width:260px;
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:var(--radius-lg);
+  padding:28px 24px;
+  cursor:pointer;
+  transition:all 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  overflow:hidden;
+  text-align:left;
+}
+.event-panel::before {
+  content:'';
+  position:absolute; inset:0; opacity:0;
+  transition:opacity 0.3s;
+  border-radius:var(--radius-lg);
+}
+.event-panel.ep-week::before  { background:radial-gradient(ellipse at top left, rgba(249,115,22,0.15), transparent 70%); }
+.event-panel.ep-mej::before   { background:radial-gradient(ellipse at top left, rgba(139,92,246,0.15), transparent 70%); }
+.event-panel.ep-main::before  { background:radial-gradient(ellipse at top left, rgba(59,111,255,0.15), transparent 70%); }
+
+.event-panel:hover {
+  transform:translateY(-6px) scale(1.01);
+  border-color:var(--border-hi);
+}
+.event-panel:hover::before { opacity:1; }
+
+.ep-accent {
+  width:36px; height:3px; border-radius:2px; margin-bottom:20px;
+}
+.ep-week .ep-accent  { background:var(--orange); }
+.ep-mej  .ep-accent  { background:var(--purple); }
+.ep-main .ep-accent  { background:var(--blue); }
+
+.ep-tag {
+  font-size:9px; font-weight:700; letter-spacing:2.5px; text-transform:uppercase;
+  margin-bottom:10px;
+}
+.ep-week .ep-tag  { color:var(--orange); }
+.ep-mej  .ep-tag  { color:var(--purple); }
+.ep-main .ep-tag  { color:var(--blue); }
+
+.ep-name {
+  font-family:'Space Grotesk',sans-serif;
+  font-size:28px; font-weight:800; letter-spacing:-1px;
+  color:#fff; line-height:1; margin-bottom:14px;
+}
+
+.ep-desc {
+  font-size:12.5px; color:var(--t2); line-height:1.55; margin-bottom:22px;
+}
+
+.ep-stats {
+  display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:22px;
+}
+.ep-stat-val {
+  font-family:'Space Grotesk',sans-serif;
+  font-size:20px; font-weight:700; color:var(--t1);
+}
+.ep-stat-lbl { font-size:10px; color:var(--t3); margin-top:2px; }
+
+.ep-btn {
+  width:100%; padding:10px;
+  border-radius:9px; border:none;
+  font-size:13px; font-weight:600;
+  cursor:pointer; font-family:'Inter',sans-serif;
+  transition:all 0.2s;
+}
+.ep-week .ep-btn  { background:var(--orange); color:#fff; }
+.ep-mej  .ep-btn  { background:var(--purple); color:#fff; }
+.ep-main .ep-btn  { background:var(--blue);   color:#fff; }
+.ep-btn:hover { opacity:0.85; transform:scale(0.98); }
+
+/* ══════════════════════════════════════════════════════
+   APP SHELL
+══════════════════════════════════════════════════════ */
+#app { display:none; height:100vh; flex-direction:row; }
+
+/* ── SIDEBAR ── */
+.sidebar {
+  position:fixed; left:0; top:0;
+  width:var(--sidebar-w); height:100vh;
+  background:var(--bg1);
+  border-right:1px solid var(--border);
+  display:flex; flex-direction:column;
+  z-index:200;
+  transition:width 0.22s cubic-bezier(0.4,0,0.2,1);
+  overflow:hidden;
+}
+.sidebar.col { width:var(--sidebar-col); }
+
+.sb-brand {
+  height:var(--topbar-h);
+  padding:0 14px;
+  display:flex; align-items:center; gap:10px;
+  border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+.sb-logo {
+  font-family:'Space Grotesk',sans-serif;
+  font-size:18px; font-weight:800; letter-spacing:-0.5px;
+  white-space:nowrap; color:#fff; flex:1;
+}
+.sb-ver {
+  font-size:9px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase;
+  padding:2px 7px; border-radius:5px; white-space:nowrap; flex-shrink:0;
+  transition:opacity 0.2s;
+}
+.col .sb-ver { opacity:0; width:0; padding:0; }
+.sb-tag-week   { background:rgba(249,115,22,0.18);  color:var(--orange); }
+.sb-tag-mej    { background:rgba(139,92,246,0.18);  color:var(--purple); }
+.sb-tag-main   { background:rgba(59,111,255,0.18);  color:var(--blue); }
+.sb-collapse {
+  background:none; border:none; color:var(--t3); cursor:pointer;
+  font-size:14px; padding:6px; flex-shrink:0; transition:color 0.2s;
+}
+.sb-collapse:hover { color:var(--t1); }
+
+.sb-nav {
+  flex:1; padding:12px 8px; overflow-y:auto; overflow-x:hidden;
+  scrollbar-width:none;
+}
+.sb-nav::-webkit-scrollbar { display:none; }
+
+.sb-section {
+  font-size:9px; font-weight:700; letter-spacing:2px; text-transform:uppercase;
+  color:var(--t4); padding:10px 8px 5px;
+  white-space:nowrap; transition:opacity 0.2s;
+}
+.col .sb-section { opacity:0; }
+
+.nav-item {
+  display:flex; align-items:center; gap:10px;
+  padding:8px 8px; border-radius:9px;
+  cursor:pointer; transition:all 0.15s;
+  color:var(--t2); font-size:13px; font-weight:500;
+  white-space:nowrap; margin-bottom:1px;
+  position:relative;
+}
+.nav-item:hover { background:var(--bg3); color:var(--t1); }
+.nav-item.active {
+  background:linear-gradient(90deg, rgba(59,111,255,0.15), rgba(139,92,246,0.07));
+  color:var(--t1);
+}
+.nav-item.active::before {
+  content:''; position:absolute; left:0; top:25%; bottom:25%;
+  width:2.5px; background:var(--blue); border-radius:0 2px 2px 0;
+}
+.nav-icon {
+  width:20px; height:20px; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+  font-size:13px;
+}
+.nav-item.active .nav-icon { color:var(--blue); }
+.nav-label { transition:opacity 0.2s; white-space:nowrap; }
+.col .nav-label { opacity:0; }
+
+.sb-footer {
+  padding:10px 8px; border-top:1px solid var(--border); flex-shrink:0;
+}
+.user-row {
+  display:flex; align-items:center; gap:10px;
+  padding:8px; border-radius:9px; cursor:pointer;
+  transition:background 0.15s; white-space:nowrap;
+}
+.user-row:hover { background:var(--bg3); }
+.user-av {
+  width:28px; height:28px; border-radius:50%;
+  background:linear-gradient(135deg, var(--blue), var(--purple));
+  display:flex; align-items:center; justify-content:center;
+  font-size:11px; font-weight:700; flex-shrink:0;
+}
+.user-name { font-size:12.5px; font-weight:600; }
+.user-role { font-size:10.5px; color:var(--t3); }
+.col .user-name,.col .user-role { display:none; }
+
+/* ── MAIN ── */
+.main {
+  margin-left:var(--sidebar-w);
+  transition:margin-left 0.22s cubic-bezier(0.4,0,0.2,1);
+  min-height:100vh; display:flex; flex-direction:column;
+  flex:1;
+}
+.main.exp { margin-left:var(--sidebar-col); }
+
+/* ── TOPBAR ── */
+.topbar {
+  height:var(--topbar-h);
+  background:var(--bg1);
+  border-bottom:1px solid var(--border);
+  display:flex; align-items:center;
+  padding:0 24px; gap:14px;
+  position:sticky; top:0; z-index:100;
+}
+.breadcrumb {
+  display:flex; align-items:center; gap:7px;
+  font-size:12.5px; color:var(--t3); flex:1;
+}
+.breadcrumb a { color:var(--t3); text-decoration:none; transition:color 0.15s; }
+.breadcrumb a:hover { color:var(--t1); }
+.breadcrumb .bc-sep { font-size:9px; color:var(--t4); }
+.breadcrumb .bc-cur { color:var(--t2); font-weight:500; }
+
+.global-search {
+  display:flex; align-items:center; gap:8px;
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:9px;
+  padding:7px 13px;
+  font-size:12.5px; color:var(--t3);
+  cursor:text; transition:border-color 0.2s;
+  min-width:220px;
+}
+.global-search:hover { border-color:var(--border-hi); }
+.global-search span { flex:1; }
+.search-kbd {
+  font-size:10px; background:var(--bg3); border:1px solid var(--border);
+  border-radius:4px; padding:1px 5px; color:var(--t3);
+}
+
+.tb-actions { display:flex; align-items:center; gap:8px; }
+.tb-last-upd {
+  font-size:11px; color:var(--t3); white-space:nowrap;
+  display:flex; align-items:center; gap:5px;
+}
+.tb-live-dot {
+  width:6px; height:6px; border-radius:50%;
+  background:var(--green); animation:pulse 2.5s infinite;
+}
+.icon-btn {
+  width:34px; height:34px; border-radius:8px;
+  background:var(--bg2); border:1px solid var(--border);
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer; color:var(--t2); font-size:13px;
+  transition:all 0.15s;
+}
+.icon-btn:hover { background:var(--bg3); color:var(--t1); border-color:var(--border-hi); }
+.notif-wrap { position:relative; }
+.notif-badge {
+  position:absolute; top:4px; right:4px;
+  width:7px; height:7px; border-radius:50%;
+  background:var(--orange); border:1.5px solid var(--bg1);
+}
+
+/* ── CONTENT ── */
+.content {
+  flex:1; padding:32px 32px;
+  overflow-y:auto; max-width:1440px;
+}
+
+/* tab panels */
+.tab-panel { display:none; animation:fadeIn 0.2s ease; }
+.tab-panel.active { display:block; }
+
+/* ══════════════════════════════════════════════════════
+   SECTIONS & LAYOUT HELPERS
+══════════════════════════════════════════════════════ */
+.page-header {
+  display:flex; align-items:flex-end; justify-content:space-between;
+  margin-bottom:32px; flex-wrap:wrap; gap:16px;
+}
+.page-eyebrow {
+  font-size:10px; font-weight:700; letter-spacing:2.5px; text-transform:uppercase;
+  color:var(--blue); margin-bottom:6px;
+}
+.page-title {
+  font-family:'Space Grotesk',sans-serif;
+  font-size:26px; font-weight:700; letter-spacing:-0.5px;
+}
+.page-sub { font-size:13px; color:var(--t2); margin-top:4px; }
+.page-actions { display:flex; align-items:center; gap:9px; }
+
+.section-label {
+  font-size:10px; font-weight:700; letter-spacing:2px; text-transform:uppercase;
+  color:var(--t3); margin-bottom:12px; margin-top:36px;
+  display:flex; align-items:center; gap:8px;
+}
+.section-label::after {
+  content:''; flex:1; height:1px; background:var(--border);
+}
+
+/* ── Buttons ── */
+.btn {
+  padding:8px 16px; border-radius:8px; border:none;
+  font-size:13px; font-weight:600; cursor:pointer;
+  font-family:'Inter',sans-serif; transition:all 0.15s;
+  display:inline-flex; align-items:center; gap:6px;
+}
+.btn-primary { background:var(--blue); color:#fff; }
+.btn-primary:hover { opacity:0.88; }
+.btn-ghost {
+  background:var(--bg2); color:var(--t2);
+  border:1px solid var(--border);
+}
+.btn-ghost:hover { background:var(--bg3); color:var(--t1); border-color:var(--border-hi); }
+
+/* ── Year filter ── */
+.year-select {
+  background:var(--bg2); border:1px solid var(--border);
+  border-radius:8px; padding:8px 12px;
+  color:var(--t1); font-size:13px; font-family:'Inter',sans-serif;
+  cursor:pointer; outline:none;
+}
+
+/* ══════════════════════════════════════════════════════
+   EXECUTIVE KPIs (4 big cards)
+══════════════════════════════════════════════════════ */
+.exec-grid {
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:16px;
+  margin-bottom:14px;
+}
+@media(max-width:1100px){ .exec-grid{ grid-template-columns:repeat(2,1fr); } }
+@media(max-width:640px) { .exec-grid{ grid-template-columns:1fr; } }
+
+.exec-card {
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:var(--radius-lg);
+  padding:28px 26px;
+  position:relative; overflow:hidden;
+  transition:border-color 0.2s, transform 0.2s;
+}
+.exec-card:hover { border-color:var(--border-hi); transform:translateY(-2px); }
+
+.exec-card-glow {
+  position:absolute; top:-40px; right:-40px;
+  width:130px; height:130px; border-radius:50%; opacity:0.12;
+  pointer-events:none; transition:opacity 0.3s;
+}
+.exec-card:hover .exec-card-glow { opacity:0.2; }
+.ec-blue   .exec-card-glow { background:var(--blue);   }
+.ec-green  .exec-card-glow { background:var(--green);  }
+.ec-purple .exec-card-glow { background:var(--purple); }
+.ec-orange .exec-card-glow { background:var(--orange); }
+
+.exec-label {
+  font-size:11px; font-weight:600; letter-spacing:0.5px; text-transform:uppercase;
+  color:var(--t3); margin-bottom:14px;
+}
+.exec-value {
+  font-family:'Space Grotesk',sans-serif;
+  font-size:clamp(32px,4vw,44px); font-weight:800;
+  letter-spacing:-1.5px; color:var(--t1); line-height:1;
+  margin-bottom:12px;
+}
+.exec-delta {
+  display:inline-flex; align-items:center; gap:4px;
+  font-size:11.5px; font-weight:600;
+  padding:3px 8px; border-radius:6px;
+}
+.delta-up   { color:var(--green); background:var(--green-dim); }
+.delta-down { color:var(--red);   background:var(--red-dim); }
+.exec-vs {
+  font-size:11px; color:var(--t3); margin-top:4px;
+}
+
+/* ══════════════════════════════════════════════════════
+   AI INSIGHTS ROW
+══════════════════════════════════════════════════════ */
+.ai-section {
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:var(--radius-lg);
+  padding:20px 22px;
+  margin-bottom:14px;
+  position:relative; overflow:hidden;
+}
+.ai-section::before {
+  content:'';
+  position:absolute; top:0; left:0; right:0; height:1px;
+  background:linear-gradient(90deg, transparent, var(--blue), var(--purple), transparent);
+  opacity:0.5;
+}
+.ai-header {
+  display:flex; align-items:center; gap:9px; margin-bottom:16px;
+}
+.ai-badge {
+  font-size:9px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase;
+  padding:3px 9px; border-radius:5px;
+  background:rgba(139,92,246,0.15); color:var(--purple);
+  border:1px solid rgba(139,92,246,0.2);
+}
+.ai-title {
+  font-size:13px; font-weight:600; color:var(--t1);
+}
+.ai-pills { display:flex; gap:10px; flex-wrap:wrap; }
+.ai-pill {
+  display:flex; align-items:center; gap:8px;
+  background:var(--bg3); border:1px solid var(--border);
+  border-radius:99px; padding:7px 14px;
+  font-size:12.5px; color:var(--t2);
+  transition:border-color 0.2s;
+}
+.ai-pill:hover { border-color:var(--border-hi); color:var(--t1); }
+.ai-pill i { font-size:11px; }
+.ai-pill.good i { color:var(--green); }
+.ai-pill.warn i { color:var(--amber); }
+.ai-pill.info i { color:var(--blue); }
+
+/* ══════════════════════════════════════════════════════
+   KPI SECONDARY GRID
+══════════════════════════════════════════════════════ */
+.kpi-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fill, minmax(168px,1fr));
+  gap:12px;
+  margin-bottom:14px;
+}
+.kpi-card {
+  background:var(--bg2); border:1px solid var(--border);
+  border-radius:var(--radius); padding:18px 16px;
+  transition:all 0.2s; position:relative; overflow:hidden;
+}
+.kpi-card:hover { border-color:var(--border-hi); transform:translateY(-2px); }
+.kpi-label { font-size:10.5px; color:var(--t3); font-weight:500; text-transform:uppercase; letter-spacing:0.4px; margin-bottom:8px; }
+.kpi-value {
+  font-family:'Space Grotesk',sans-serif;
+  font-size:22px; font-weight:700; color:var(--t1);
+}
+.kpi-delta {
+  display:inline-flex; align-items:center; gap:3px;
+  font-size:10.5px; font-weight:600; margin-top:6px;
+  padding:2px 6px; border-radius:5px;
+}
+
+/* ══════════════════════════════════════════════════════
+   CHARTS
+══════════════════════════════════════════════════════ */
+.charts-grid {
+  display:grid; grid-template-columns:1fr 1fr;
+  gap:16px; margin-bottom:14px;
+}
+.charts-grid .full { grid-column:1/-1; }
+@media(max-width:900px){ .charts-grid{ grid-template-columns:1fr; } }
+
+.chart-card {
+  background:var(--bg2); border:1px solid var(--border);
+  border-radius:var(--radius-lg); padding:24px;
+  transition:border-color 0.2s;
+}
+.chart-card:hover { border-color:var(--border-hi); }
+.chart-eyebrow {
+  font-size:9px; font-weight:700; letter-spacing:2px; text-transform:uppercase;
+  color:var(--t4); margin-bottom:3px;
+}
+.chart-title { font-size:14px; font-weight:600; color:var(--t1); margin-bottom:2px; }
+.chart-sub   { font-size:11.5px; color:var(--t3); margin-bottom:18px; }
+.chart-wrap  { position:relative; height:200px; }
+
+/* ══════════════════════════════════════════════════════
+   TIMELINE PREMIUM
+══════════════════════════════════════════════════════ */
+.timeline-premium { display:grid; gap:16px; }
+
+.tl-card {
+  background:var(--bg2); border:1px solid var(--border);
+  border-radius:var(--radius-lg); padding:26px 28px;
+  display:grid; grid-template-columns:auto 1fr auto;
+  gap:24px; align-items:start;
+  transition:border-color 0.2s;
+  cursor:pointer;
+}
+.tl-card:hover { border-color:var(--border-hi); }
+.tl-card.current { border-color:rgba(59,111,255,0.3); }
+
+.tl-year-col {
+  display:flex; flex-direction:column; align-items:center; gap:8px;
+  padding-top:4px;
+}
+.tl-year {
+  font-family:'Space Grotesk',sans-serif;
+  font-size:28px; font-weight:800; letter-spacing:-1px;
+  color:var(--t1); white-space:nowrap;
+}
+.tl-dot {
+  width:8px; height:8px; border-radius:50%;
+  background:var(--blue);
+}
+.tl-card.current .tl-dot { background:var(--orange); animation:pulse 2s infinite; }
+
+.tl-main { min-width:0; }
+.tl-status {
+  font-size:9px; font-weight:700; letter-spacing:2px; text-transform:uppercase;
+  color:var(--orange); margin-bottom:5px;
+}
+.tl-theme {
+  font-size:18px; font-weight:700; margin-bottom:8px; color:var(--t1);
+}
+.tl-meta { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+.tl-chip {
+  font-size:11px; padding:3px 10px;
+  background:var(--bg3); border:1px solid var(--border);
+  border-radius:6px; color:var(--t2);
+}
+.tl-challenge {
+  font-size:12px; color:var(--t2); line-height:1.55; margin-bottom:6px;
+}
+.tl-challenge b { color:var(--amber); }
+.tl-learning { font-size:12px; color:var(--t2); line-height:1.55; }
+.tl-learning b { color:var(--green); }
+
+.tl-stats-col {
+  display:grid; grid-template-columns:1fr 1fr; gap:12px 20px;
+  min-width:220px;
+}
+.ts-item {}
+.ts-label { font-size:10.5px; color:var(--t3); margin-bottom:2px; }
+.ts-val {
+  font-family:'Space Grotesk',sans-serif;
+  font-size:18px; font-weight:700; color:var(--t1);
+}
+.tl-btn { margin-top:14px; }
+
+/* ══════════════════════════════════════════════════════
+   TABLES
+══════════════════════════════════════════════════════ */
+.table-wrap {
+  background:var(--bg2); border:1px solid var(--border);
+  border-radius:var(--radius-lg); overflow:hidden;
+}
+.data-table { width:100%; border-collapse:collapse; }
+.data-table th {
+  font-size:10.5px; font-weight:700; letter-spacing:0.5px; text-transform:uppercase;
+  color:var(--t3); padding:12px 16px; text-align:left;
+  border-bottom:1px solid var(--border);
+  background:var(--bg2);
+}
+.data-table td {
+  font-size:12.5px; padding:13px 16px;
+  border-bottom:1px solid var(--border);
+  color:var(--t2);
+}
+.data-table tr:last-child td { border-bottom:none; }
+.data-table tr:hover td { background:rgba(255,255,255,0.02); color:var(--t1); }
+.status-badge {
+  font-size:10.5px; font-weight:600; padding:3px 10px; border-radius:20px;
+}
+.badge-active   { background:var(--green-dim); color:var(--green); }
+.badge-inactive { background:var(--red-dim);   color:var(--red); }
+.badge-prospect { background:rgba(245,158,11,0.12); color:var(--amber); }
+
+/* ══════════════════════════════════════════════════════
+   DOCUMENTS
+══════════════════════════════════════════════════════ */
+.docs-grid {
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr));
+  gap:14px;
+}
+.doc-card {
+  background:var(--bg2); border:1px solid var(--border);
+  border-radius:var(--radius-lg); padding:20px;
+  cursor:pointer; transition:all 0.2s;
+  display:flex; flex-direction:column; gap:8px;
+}
+.doc-card:hover { border-color:var(--border-hi); transform:translateY(-2px); }
+.doc-icon { font-size:28px; }
+.doc-name { font-size:13px; font-weight:600; color:var(--t1); }
+.doc-meta { font-size:11px; color:var(--t3); }
+.doc-cat  { font-size:10.5px; color:var(--blue); font-weight:500; }
+.doc-actions { display:flex; gap:6px; margin-top:6px; }
+.doc-btn {
+  font-size:11px; font-weight:600; padding:5px 11px; border-radius:7px;
+  border:1px solid var(--border); background:var(--bg3);
+  color:var(--t2); cursor:pointer; font-family:'Inter',sans-serif;
+  transition:all 0.15s;
+}
+.doc-btn:hover { background:var(--bg1); color:var(--t1); }
+.doc-btn.primary { background:var(--blue); color:#fff; border-color:var(--blue); }
+
+/* ══════════════════════════════════════════════════════
+   MATERIALS
+══════════════════════════════════════════════════════ */
+.mat-grid {
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(155px,1fr));
+  gap:12px;
+}
+.mat-card {
+  background:var(--bg2); border:1px solid var(--border);
+  border-radius:var(--radius-lg); overflow:hidden;
+  cursor:pointer; transition:all 0.2s;
+}
+.mat-card:hover { border-color:var(--border-hi); transform:translateY(-2px); }
+.mat-thumb {
+  height:86px; display:flex; align-items:center; justify-content:center;
+  font-size:32px;
+}
+.mat-info { padding:12px; }
+.mat-name { font-size:12px; font-weight:600; color:var(--t1); }
+.mat-type { font-size:10.5px; color:var(--t3); margin-top:2px; }
+
+/* ══════════════════════════════════════════════════════
+   LEARNINGS
+══════════════════════════════════════════════════════ */
+.learn-cat {
+  background:var(--bg2); border:1px solid var(--border);
+  border-radius:var(--radius-lg); padding:22px;
+  margin-bottom:14px;
+}
+.learn-cat-header {
+  display:flex; align-items:center; justify-content:space-between; margin-bottom:18px;
+}
+.learn-cat-title {
+  display:flex; align-items:center; gap:10px; font-size:15px; font-weight:700; color:var(--t1);
+}
+.learn-count {
+  font-size:10.5px; padding:2px 9px; border-radius:20px;
+  background:var(--bg3); color:var(--t3);
+}
+.learn-item {
+  background:var(--bg3); border:1px solid var(--border);
+  border-radius:10px; padding:16px; margin-bottom:10px;
+  transition:border-color 0.2s;
+}
+.learn-item:hover { border-color:var(--border-hi); }
+.learn-title { font-size:13px; font-weight:600; color:var(--t1); margin-bottom:5px; }
+.learn-desc  { font-size:12px; color:var(--t2); line-height:1.55; }
+.learn-tags  { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+.learn-tag {
+  font-size:10px; padding:2px 8px; border-radius:5px;
+  background:var(--blue-dim); color:rgba(147,179,255,0.9);
+}
+.learn-tag.warn { background:rgba(245,158,11,0.12); color:var(--amber); }
+.learn-tag.good { background:var(--green-dim); color:var(--green); }
+
+/* ══════════════════════════════════════════════════════
+   FINANCIAL
+══════════════════════════════════════════════════════ */
+.fin-grid {
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr));
+  gap:12px; margin-bottom:14px;
+}
+.fin-card {
+  background:var(--bg2); border:1px solid var(--border);
+  border-radius:var(--radius-lg); padding:18px;
+}
+.fin-label { font-size:10.5px; color:var(--t3); margin-bottom:8px; text-transform:uppercase; letter-spacing:0.5px; }
+.fin-value {
+  font-family:'Space Grotesk',sans-serif;
+  font-size:22px; font-weight:700;
+}
+.fin-value.blue { color:var(--blue); }
+.fin-value.green { color:var(--green); }
+.fin-value.red   { color:var(--red); }
+
+/* ══════════════════════════════════════════════════════
+   INDICATORS
+══════════════════════════════════════════════════════ */
+.ind-grid {
+  display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;
+}
+.filter-bar { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:24px; }
+.filter-select {
+  background:var(--bg2); border:1px solid var(--border);
+  border-radius:8px; padding:7px 12px;
+  color:var(--t1); font-size:12.5px; font-family:'Inter',sans-serif;
+  cursor:pointer; outline:none;
+}
+
+/* ══════════════════════════════════════════════════════
+   SETTINGS
+══════════════════════════════════════════════════════ */
+.settings-group {
+  max-width:540px;
+  display:grid; gap:12px;
+}
+.setting-row {
+  background:var(--bg2); border:1px solid var(--border);
+  border-radius:var(--radius-lg); padding:18px 20px;
+  display:flex; align-items:center; justify-content:space-between;
+}
+.setting-label { font-size:13px; font-weight:600; color:var(--t1); }
+.setting-val   { font-size:12.5px; color:var(--t2); }
+
+/* ══════════════════════════════════════════════════════
+   RESPONSIVE
+══════════════════════════════════════════════════════ */
+@media(max-width:768px){
+  .sidebar { width:var(--sidebar-col); }
+  .main    { margin-left:var(--sidebar-col); }
+  .col .sb-logo { display:none; }
+  .exec-grid { grid-template-columns:1fr 1fr; }
+  .content { padding:20px 16px; }
+  .tl-card { grid-template-columns:1fr; }
+  .tl-stats-col { grid-template-columns:repeat(3,1fr); min-width:0; }
+}
+
+/* ══════════════════════════════════════════════════════
+   MISC UTILITIES
+══════════════════════════════════════════════════════ */
+.skeleton {
+  background:linear-gradient(90deg, var(--bg2) 25%, var(--bg3) 50%, var(--bg2) 75%);
+  background-size:800px 100%; animation:shimmer 1.5s infinite;
+  border-radius:8px;
+}
+.back-btn {
+  display:inline-flex; align-items:center; gap:6px;
+  background:none; border:1px solid var(--border);
+  color:var(--t2); border-radius:8px; padding:7px 14px;
+  font-size:12.5px; cursor:pointer; font-family:'Inter',sans-serif;
+  transition:all 0.15s; margin-bottom:24px;
+}
+.back-btn:hover { border-color:var(--border-hi); color:var(--t1); background:var(--bg2); }
+
+</style>
+</head>
+<body>
+
+<!-- ══════════════ LANDING ══════════════ -->
+<div id="landing">
+  <div class="landing-mesh"></div>
+  <div class="landing-grid"></div>
+
+  <div class="landing-inner">
+    <div class="landing-badge">
+      <div class="landing-badge-dot"></div>
+      ADM UFBA — Empresa Júnior · v2.6
+    </div>
+
+    <div class="landing-logo">FECS</div>
+    <div class="landing-title">Central de Inteligência e Memória Organizacional</div>
+    <div class="landing-sub">Selecione o evento para acessar o Command Center</div>
+
+    <div class="event-panels">
+
+      <!-- FECS WEEK -->
+      <div class="event-panel ep-week" onclick="openApp('FECS WEEK','week')">
+        <div class="ep-accent"></div>
+        <div class="ep-tag">Semana de capacitação</div>
+        <div class="ep-name">FECS<br>WEEK</div>
+        <div class="ep-desc">Semana de preparação e capacitação para a Feira de Carreiras e Sucesso.</div>
+        <div class="ep-stats">
+          <div><div class="ep-stat-val">1.420</div><div class="ep-stat-lbl">Inscritos</div></div>
+          <div><div class="ep-stat-val">62%</div><div class="ep-stat-lbl">ROI</div></div>
+        </div>
+        <button class="ep-btn">Acessar Command Center</button>
+      </div>
+
+      <!-- FECS MEJ -->
+      <div class="event-panel ep-mej" onclick="openApp('FECS MEJ','mej')">
+        <div class="ep-accent"></div>
+        <div class="ep-tag">Movimento Empresa Júnior</div>
+        <div class="ep-name">FECS<br>MEJ</div>
+        <div class="ep-desc">Feira voltada ao Movimento Empresa Júnior e às EJs da Bahia.</div>
+        <div class="ep-stats">
+          <div><div class="ep-stat-val">54</div><div class="ep-stat-lbl">Parceiros</div></div>
+          <div><div class="ep-stat-val">8</div><div class="ep-stat-lbl">Edições</div></div>
+        </div>
+        <button class="ep-btn">Acessar Command Center</button>
+      </div>
+
+      <!-- FECS PRINCIPAL -->
+      <div class="event-panel ep-main" onclick="openApp('FECS','main')">
+        <div class="ep-accent"></div>
+        <div class="ep-tag">Evento principal</div>
+        <div class="ep-name">FECS<br>ADM</div>
+        <div class="ep-desc">O maior evento de carreiras da ADM UFBA, reunindo estudantes e empresas.</div>
+        <div class="ep-stats">
+          <div><div class="ep-stat-val">1.050</div><div class="ep-stat-lbl">Participantes</div></div>
+          <div><div class="ep-stat-val">89</div><div class="ep-stat-lbl">NPS</div></div>
+        </div>
+        <button class="ep-btn">Acessar Command Center</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ APP SHELL ══════════════ -->
+<div id="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-brand">
+      <div class="sb-logo" id="sbName">FECS</div>
+      <div class="sb-ver sb-tag-week" id="sbTag">WEEK</div>
+      <button class="sb-collapse" onclick="toggleSidebar()" title="Recolher"><i class="fa fa-bars"></i></button>
+    </div>
+
+    <nav class="sb-nav">
+      <div class="sb-section">Painel</div>
+      <div class="nav-item active" onclick="switchTab('dashboard',this)">
+        <span class="nav-icon"><i class="fa fa-chart-pie"></i></span>
+        <span class="nav-label">Dashboard</span>
+      </div>
+      <div class="nav-item" onclick="switchTab('historico',this)">
+        <span class="nav-icon"><i class="fa fa-clock-rotate-left"></i></span>
+        <span class="nav-label">Histórico</span>
+      </div>
+      <div class="nav-item" onclick="switchTab('indicadores',this)">
+        <span class="nav-icon"><i class="fa fa-chart-line"></i></span>
+        <span class="nav-label">Indicadores</span>
+      </div>
+
+      <div class="sb-section" style="margin-top:6px;">Financeiro</div>
+      <div class="nav-item" onclick="switchTab('financeiro',this)">
+        <span class="nav-icon"><i class="fa fa-dollar-sign"></i></span>
+        <span class="nav-label">Financeiro</span>
+      </div>
+      <div class="nav-item" onclick="switchTab('parceiros',this)">
+        <span class="nav-icon"><i class="fa fa-handshake"></i></span>
+        <span class="nav-label">Parceiros</span>
+      </div>
+      <div class="nav-item" onclick="switchTab('fornecedores',this)">
+        <span class="nav-icon"><i class="fa fa-truck"></i></span>
+        <span class="nav-label">Fornecedores</span>
+      </div>
+
+      <div class="sb-section" style="margin-top:6px;">Conhecimento</div>
+      <div class="nav-item" onclick="switchTab('documentos',this)">
+        <span class="nav-icon"><i class="fa fa-folder"></i></span>
+        <span class="nav-label">Documentos</span>
+      </div>
+      <div class="nav-item" onclick="switchTab('relatorios',this)">
+        <span class="nav-icon"><i class="fa fa-file-alt"></i></span>
+        <span class="nav-label">Relatórios</span>
+      </div>
+      <div class="nav-item" onclick="switchTab('materiais',this)">
+        <span class="nav-icon"><i class="fa fa-images"></i></span>
+        <span class="nav-label">Materiais</span>
+      </div>
+      <div class="nav-item" onclick="switchTab('aprendizados',this)">
+        <span class="nav-icon"><i class="fa fa-lightbulb"></i></span>
+        <span class="nav-label">Aprendizados</span>
+      </div>
+
+      <div class="sb-section" style="margin-top:6px;">Sistema</div>
+      <div class="nav-item" onclick="switchTab('configuracoes',this)">
+        <span class="nav-icon"><i class="fa fa-cog"></i></span>
+        <span class="nav-label">Configurações</span>
+      </div>
+    </nav>
+
+    <div class="sb-footer">
+      <div class="user-row">
+        <div class="user-av">GM</div>
+        <div>
+          <div class="user-name">Gerência</div>
+          <div class="user-role">FECS 2026</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main" id="main">
+
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <div class="breadcrumb">
+        <a href="#" onclick="goHome()"><i class="fa fa-home"></i></a>
+        <span class="bc-sep">›</span>
+        <span id="bcEvent">FECS WEEK</span>
+        <span class="bc-sep">›</span>
+        <span class="bc-cur" id="bcTab">Dashboard</span>
+      </div>
+
+      <div class="global-search">
+        <i class="fa fa-search" style="font-size:12px;"></i>
+        <span>Busca global…</span>
+        <span class="search-kbd">⌘K</span>
+      </div>
+
+      <div class="tb-actions">
+        <div class="tb-last-upd">
+          <div class="tb-live-dot"></div>
+          29 jun 2026
+        </div>
+        <div class="icon-btn notif-wrap" title="Notificações">
+          <i class="fa fa-bell"></i>
+          <div class="notif-badge"></div>
+        </div>
+        <div class="icon-btn" onclick="toggleDark()" title="Tema"><i class="fa fa-moon"></i></div>
+        <div class="icon-btn" title="Exportar"><i class="fa fa-download"></i></div>
+        <div class="icon-btn" title="Compartilhar"><i class="fa fa-share-nodes"></i></div>
+        <div class="icon-btn" title="Perfil"><i class="fa fa-user-circle"></i></div>
+      </div>
+    </div>
+
+    <!-- CONTENT -->
+    <div class="content" id="content">
+
+      <!-- ── DASHBOARD ── -->
+      <div class="tab-panel active" id="panel-dashboard">
+        <button class="back-btn" onclick="goHome()"><i class="fa fa-arrow-left"></i> Início</button>
+
+        <div class="page-header">
+          <div>
+            <div class="page-eyebrow" id="dashEyebrow">FECS WEEK</div>
+            <div class="page-title">Resumo Executivo 2026</div>
+            <div class="page-sub">Última atualização · 29 jun 2026 · Dados da edição atual</div>
+          </div>
+          <div class="page-actions">
+            <select class="year-select" id="yearFilter" onchange="updateCharts()">
+              <option value="2026">2026</option>
+              <option value="2025">2025</option>
+              <option value="2024">2024</option>
+              <option value="2023">2023</option>
+            </select>
+            <button class="btn btn-ghost"><i class="fa fa-share-nodes"></i> Compartilhar</button>
+            <button class="btn btn-primary"><i class="fa fa-download"></i> Exportar</button>
+          </div>
+        </div>
+
+        <!-- EXEC KPIs -->
+        <div class="exec-grid" id="execGrid"></div>
+
+        <!-- AI INSIGHTS -->
+        <div class="ai-section" id="aiSection">
+          <div class="ai-header">
+            <span class="ai-badge">✦ IA</span>
+            <span class="ai-title">Insights da Inteligência Artificial</span>
+          </div>
+          <div class="ai-pills" id="aiPills"></div>
+        </div>
+
+        <!-- SECTION: CRESCIMENTO -->
+        <div class="section-label">Crescimento</div>
+        <div class="charts-grid">
+          <div class="chart-card full">
+            <div class="chart-eyebrow">Evolução histórica</div>
+            <div class="chart-title">Participantes & Inscritos</div>
+            <div class="chart-sub">Crescimento ano a ano desde a primeira edição</div>
+            <div class="chart-wrap"><canvas id="chartGrowth"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-eyebrow">Crescimento</div>
+            <div class="chart-title">Parceiros por Edição</div>
+            <div class="chart-sub">Empresas parceiras acumuladas</div>
+            <div class="chart-wrap"><canvas id="chartPartners"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-eyebrow">Resultado</div>
+            <div class="chart-title">Lucro Líquido</div>
+            <div class="chart-sub">Resultado financeiro por edição</div>
+            <div class="chart-wrap"><canvas id="chartProfit"></canvas></div>
+          </div>
+        </div>
+
+        <!-- SECTION: FINANCEIRO -->
+        <div class="section-label">Financeiro</div>
+        <div class="charts-grid">
+          <div class="chart-card">
+            <div class="chart-eyebrow">Financeiro</div>
+            <div class="chart-title">Receita Total por Ano</div>
+            <div class="chart-sub">Evolução da receita bruta</div>
+            <div class="chart-wrap"><canvas id="chartRevenue"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-eyebrow">Comparativo</div>
+            <div class="chart-title">Receita vs Custos</div>
+            <div class="chart-sub">Análise do resultado financeiro</div>
+            <div class="chart-wrap"><canvas id="chartCostRev"></canvas></div>
+          </div>
+        </div>
+
+        <!-- SECTION: INDICADORES SECUNDÁRIOS -->
+        <div class="section-label">Todos os indicadores</div>
+        <div class="kpi-grid" id="kpiGrid"></div>
+      </div>
+
+      <!-- ── HISTÓRICO ── -->
+      <div class="tab-panel" id="panel-historico">
+        <div class="page-header">
+          <div>
+            <div class="page-title">Histórico de Edições</div>
+            <div class="page-sub">Linha do tempo completa da FECS desde 2019</div>
+          </div>
+        </div>
+        <div class="timeline-premium" id="timelineContainer"></div>
+      </div>
+
+      <!-- ── INDICADORES ── -->
+      <div class="tab-panel" id="panel-indicadores">
+        <div class="page-header">
+          <div>
+            <div class="page-title">Painel de Indicadores</div>
+            <div class="page-sub">Análise comparativa entre edições</div>
+          </div>
+        </div>
+        <div class="filter-bar">
+          <select class="filter-select"><option>Todos os anos</option><option>2024 vs 2025</option><option>2025 vs 2026</option></select>
+          <select class="filter-select"><option>Todos os indicadores</option><option>Participantes</option><option>Receita</option><option>ROI</option></select>
+        </div>
+        <div class="ind-grid">
+          <div class="chart-card">
+            <div class="chart-title">Participantes por Edição</div>
+            <div class="chart-sub">Crescimento histórico de participantes</div>
+            <div class="chart-wrap"><canvas id="chartIndPart"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">ROI por Edição</div>
+            <div class="chart-sub">Retorno sobre investimento (%)</div>
+            <div class="chart-wrap"><canvas id="chartIndROI"></canvas></div>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Empresas Participantes por Edição</div>
+          <div class="chart-sub">Quantidade de empresas presentes</div>
+          <div class="chart-wrap"><canvas id="chartIndEmpresas"></canvas></div>
+        </div>
+      </div>
+
+      <!-- ── FINANCEIRO ── -->
+      <div class="tab-panel" id="panel-financeiro">
+        <div class="page-header">
+          <div>
+            <div class="page-title">Dashboard Financeiro</div>
+            <div class="page-sub">Visão detalhada de receitas, custos e resultado</div>
+          </div>
+        </div>
+        <div class="fin-grid">
+          <div class="fin-card"><div class="fin-label">Receita Total</div><div class="fin-value blue">R$ 128.400</div></div>
+          <div class="fin-card"><div class="fin-label">Patrocínio</div><div class="fin-value">R$ 84.000</div></div>
+          <div class="fin-card"><div class="fin-label">Inscrições</div><div class="fin-value">R$ 44.400</div></div>
+          <div class="fin-card"><div class="fin-label">Custos Totais</div><div class="fin-value red">R$ 79.200</div></div>
+          <div class="fin-card"><div class="fin-label">Marketing</div><div class="fin-value red">R$ 18.500</div></div>
+          <div class="fin-card"><div class="fin-label">Coffee Break</div><div class="fin-value red">R$ 14.200</div></div>
+          <div class="fin-card"><div class="fin-label">Estrutura</div><div class="fin-value red">R$ 31.000</div></div>
+          <div class="fin-card"><div class="fin-label">Brindes</div><div class="fin-value red">R$ 15.500</div></div>
+          <div class="fin-card"><div class="fin-label">Resultado Final</div><div class="fin-value green">R$ 49.200</div></div>
+          <div class="fin-card"><div class="fin-label">Margem Líquida</div><div class="fin-value green">38,3%</div></div>
+          <div class="fin-card"><div class="fin-label">ROI</div><div class="fin-value green">62,1%</div></div>
+        </div>
+        <div class="charts-grid">
+          <div class="chart-card">
+            <div class="chart-title">Breakdown de Custos</div>
+            <div class="chart-sub">Distribuição por categoria</div>
+            <div class="chart-wrap"><canvas id="chartFinCustos"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">Receita por Fonte</div>
+            <div class="chart-sub">Patrocínio vs Inscrições</div>
+            <div class="chart-wrap"><canvas id="chartFinReceita"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── PARCEIROS ── -->
+      <div class="tab-panel" id="panel-parceiros">
+        <div class="page-header">
+          <div>
+            <div class="page-title">Parceiros & Patrocinadores</div>
+            <div class="page-sub">Base histórica de relacionamentos comerciais</div>
+          </div>
+          <div class="page-actions">
+            <select class="filter-select"><option>Todos os anos</option><option>2026</option><option>2025</option><option>2024</option></select>
+            <button class="btn btn-primary"><i class="fa fa-plus"></i> Novo</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="partnersTable"></table>
+        </div>
+      </div>
+
+      <!-- ── FORNECEDORES ── -->
+      <div class="tab-panel" id="panel-fornecedores">
+        <div class="page-header">
+          <div>
+            <div class="page-title">Fornecedores</div>
+            <div class="page-sub">Avaliação e histórico de contratações</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="suppliersTable"></table>
+        </div>
+      </div>
+
+      <!-- ── DOCUMENTOS ── -->
+      <div class="tab-panel" id="panel-documentos">
+        <div class="page-header">
+          <div>
+            <div class="page-title">Documentos</div>
+            <div class="page-sub">Drive interno da FECS</div>
+          </div>
+          <button class="btn btn-primary"><i class="fa fa-upload"></i> Upload</button>
+        </div>
+        <div class="docs-grid" id="docsGrid"></div>
+      </div>
+
+      <!-- ── RELATÓRIOS ── -->
+      <div class="tab-panel" id="panel-relatorios">
+        <div class="page-header">
+          <div>
+            <div class="page-title">Relatórios</div>
+            <div class="page-sub">Relatórios finais de cada edição</div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;" id="reportsGrid"></div>
+      </div>
+
+      <!-- ── MATERIAIS ── -->
+      <div class="tab-panel" id="panel-materiais">
+        <div class="page-header">
+          <div>
+            <div class="page-title">Biblioteca de Materiais</div>
+            <div class="page-sub">Identidade visual, artes e templates</div>
+          </div>
+        </div>
+        <div class="mat-grid" id="materialsGrid"></div>
+      </div>
+
+      <!-- ── APRENDIZADOS ── -->
+      <div class="tab-panel" id="panel-aprendizados">
+        <div class="page-header">
+          <div>
+            <div class="page-title">Central de Aprendizados</div>
+            <div class="page-sub">Conhecimento acumulado entre gestões</div>
+          </div>
+          <select class="filter-select"><option>Todas as áreas</option><option>Comercial</option><option>Marketing</option><option>Operações</option><option>Financeiro</option></select>
+        </div>
+        <div id="learningsContainer"></div>
+      </div>
+
+      <!-- ── CONFIGURAÇÕES ── -->
+      <div class="tab-panel" id="panel-configuracoes">
+        <div class="page-header">
+          <div>
+            <div class="page-title">Configurações</div>
+            <div class="page-sub">Preferências e administração da plataforma</div>
+          </div>
+        </div>
+        <div class="settings-group">
+          <div class="setting-row">
+            <div class="setting-label">Versão da Plataforma</div>
+            <div class="setting-val">FECS Intelligence v3.0</div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-label">Empresa Júnior</div>
+            <div class="setting-val">ADM UFBA — Empresa Júnior</div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-label">Evento Ativo</div>
+            <div class="setting-val" id="cfgEventName">FECS WEEK 2026</div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-label">Modo Escuro</div>
+            <div class="setting-val"><button class="btn btn-ghost" onclick="toggleDark()">Alternar tema</button></div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<script>
+/* ══════════════════════════════════════
+   DATA
+══════════════════════════════════════ */
+const years = [2019,2020,2021,2022,2023,2024,2025,2026];
+const data = {
+  participants: [180,230,310,420,570,690,850,1050],
+  inscribed:    [240,310,430,590,760,930,1180,1420],
+  revenue:      [18000,26000,38000,57000,82000,104000,118000,128400],
+  costs:        [14000,19500,27000,39000,56000,68000,75000,79200],
+  profit:       [4000,6500,11000,18000,26000,36000,43000,49200],
+  partners:     [8,11,16,22,30,38,46,54],
+  companies:    [12,17,24,33,44,56,68,80],
+  roi:          [28,33,40,46,46,52,57,62],
+  nps:          [61,68,72,75,79,82,86,89]
+};
+
+const editionsData = [
+  { year:2019, theme:'Conexões que Transformam',      mgr:'Larissa Souza',  vgr:'Pedro Alves',      inscribed:240,  part:180,  comp:12, rev:'R$18k',  cost:'R$14k', profit:'R$4k',  challenges:'Equipe reduzida, baixo orçamento, primeiro evento', learnings:'Mapear fornecedores com antecedência, criar checklist operacional' },
+  { year:2020, theme:'Carreiras sem Fronteiras',      mgr:'João Mendes',    vgr:'Ana Lima',         inscribed:310,  part:230,  comp:17, rev:'R$26k',  cost:'R$19k', profit:'R$7k',  challenges:'Adaptação ao formato híbrido por conta da pandemia', learnings:'Engajamento digital requer estratégia específica; usar plataformas interativas' },
+  { year:2021, theme:'Reconstruindo o Futuro',        mgr:'Carla Reis',     vgr:'Lucas Matos',      inscribed:430,  part:310,  comp:24, rev:'R$38k',  cost:'R$27k', profit:'R$11k', challenges:'Retorno presencial com restrições sanitárias', learnings:'Comunicar protocolos com clareza; triplicar coffee break para evitar aglomeração' },
+  { year:2022, theme:'Habilidades do Amanhã',         mgr:'Felipe Costa',   vgr:'Bruna Torres',     inscribed:590,  part:420,  comp:33, rev:'R$57k',  cost:'R$39k', profit:'R$18k', challenges:'Crescimento acelerado de inscrições sem estrutura proporcional', learnings:'Dimensionar infraestrutura antes das vendas; criar fila de espera' },
+  { year:2023, theme:'Propósito em Ação',             mgr:'Isabela Nunes',  vgr:'Thiago Ferreira',  inscribed:760,  part:570,  comp:44, rev:'R$82k',  cost:'R$56k', profit:'R$26k', challenges:'Gestão de muitos parceiros simultaneamente', learnings:'Criar pipeline de patrocínio no CRM; separar leads por nível de investimento' },
+  { year:2024, theme:'Protagonismo Profissional',     mgr:'Rafael Gomes',   vgr:'Camila Santos',    inscribed:930,  part:690,  comp:56, rev:'R$104k', cost:'R$68k', profit:'R$36k', challenges:'Alta rotatividade de voluntários na semana do evento', learnings:'Onboarding de voluntários 2 semanas antes; criar manual do voluntário' },
+  { year:2025, theme:'Impacto Real',                  mgr:'Mariana Lopes',  vgr:'Victor Araújo',    inscribed:1180, part:850,  comp:68, rev:'R$118k', cost:'R$75k', profit:'R$43k', challenges:'Negociação com empresa âncora atrasou 3 semanas', learnings:'Iniciar prospecção 5 meses antes; ter plano B para patrocinador master' },
+  { year:2026, theme:'Carreiras em Movimento',        mgr:'Gabriela Mota',  vgr:'Henrique Dias',    inscribed:1420, part:1050, comp:80, rev:'R$128k', cost:'R$79k', profit:'R$49k', challenges:'Em andamento — gestão de escala recorde', learnings:'Em construção' }
+];
+
+/* ══════════════════════════════════════
+   APP STATE
+══════════════════════════════════════ */
+const eventTagMap = { week:'sb-tag-week', mej:'sb-tag-mej', main:'sb-tag-main' };
+let currentEvent = 'week';
+
+function openApp(name, type) {
+  document.getElementById('landing').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  currentEvent = type;
+  document.getElementById('sbName').textContent = 'FECS';
+  const tagEl = document.getElementById('sbTag');
+  tagEl.textContent = name.replace('FECS ','').replace('FECS','ADM');
+  tagEl.className = 'sb-ver ' + eventTagMap[type];
+  document.getElementById('bcEvent').textContent = name;
+  document.getElementById('dashEyebrow').textContent = name.toUpperCase();
+  document.getElementById('cfgEventName').textContent = name + ' 2026';
+  initAll();
+}
+
+function goHome() {
+  document.getElementById('landing').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+  destroyCharts();
+  // reset active tab
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.querySelector('.nav-item').classList.add('active');
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-dashboard').classList.add('active');
+}
+
+let sCol = false;
+function toggleSidebar() {
+  sCol = !sCol;
+  document.getElementById('sidebar').classList.toggle('col', sCol);
+  document.getElementById('main').classList.toggle('exp', sCol);
+}
+
+function switchTab(tab, el) {
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+tab).classList.add('active');
+  document.getElementById('bcTab').textContent = el.querySelector('.nav-label').textContent;
+}
+
+function toggleDark() {
+  document.body.style.filter = document.body.style.filter ? '' : 'invert(0.04) hue-rotate(5deg)';
+}
+
+/* ══════════════════════════════════════
+   CHARTS
+══════════════════════════════════════ */
+const chartsMap = {};
+function destroyCharts() {
+  Object.values(chartsMap).forEach(c=>{ if(c) c.destroy(); });
+  Object.keys(chartsMap).forEach(k=>delete chartsMap[k]);
+}
+
+const C = {
+  grid:   'rgba(255,255,255,0.04)',
+  tick:   '#4a567a',
+  blue:   '#3b6fff',
+  purple: '#8b5cf6',
+  orange: '#f97316',
+  green:  '#10b981',
+  red:    '#ef4444',
+  bright: '#60a5fa'
+};
+
+function mkChart(id, cfg) {
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  if (chartsMap[id]) chartsMap[id].destroy();
+  chartsMap[id] = new Chart(ctx, cfg);
+}
+
+function baseOpts(yLabel) {
+  return {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ labels:{ color:C.tick, font:{ family:'Inter', size:11 }, boxWidth:10 } } },
+    scales:{
+      x:{ grid:{ color:C.grid }, ticks:{ color:C.tick, font:{ size:10 } }, border:{ color:'transparent' } },
+      y:{ grid:{ color:C.grid }, ticks:{ color:C.tick, font:{ size:10 } }, border:{ color:'transparent' },
+          title: yLabel ? { display:true, text:yLabel, color:C.tick, font:{ size:9 } } : undefined }
+    }
+  };
+}
+
+function initCharts() {
+  mkChart('chartGrowth', {
+    type:'line',
+    data:{
+      labels:years,
+      datasets:[
+        { label:'Participantes', data:data.participants, borderColor:C.blue,   backgroundColor:'rgba(59,111,255,0.08)', fill:true, tension:0.4, pointBackgroundColor:C.blue,   pointRadius:3, pointHoverRadius:5 },
+        { label:'Inscritos',     data:data.inscribed,    borderColor:C.purple, backgroundColor:'rgba(139,92,246,0.06)', fill:true, tension:0.4, pointBackgroundColor:C.purple, pointRadius:3, pointHoverRadius:5 }
+      ]
+    },
+    options:baseOpts()
+  });
+
+  mkChart('chartRevenue', {
+    type:'line',
+    data:{
+      labels:years,
+      datasets:[{ label:'Receita (R$)', data:data.revenue, borderColor:C.green, backgroundColor:'rgba(16,185,129,0.1)', fill:true, tension:0.4, pointRadius:3, pointHoverRadius:5 }]
+    },
+    options:baseOpts('R$')
+  });
+
+  mkChart('chartCostRev', {
+    type:'bar',
+    data:{
+      labels:years,
+      datasets:[
+        { label:'Receita', data:data.revenue, backgroundColor:'rgba(16,185,129,0.65)', borderRadius:5 },
+        { label:'Custos',  data:data.costs,   backgroundColor:'rgba(239,68,68,0.55)',  borderRadius:5 }
+      ]
+    },
+    options:baseOpts()
+  });
+
+  mkChart('chartPartners', {
+    type:'bar',
+    data:{
+      labels:years,
+      datasets:[{ label:'Parceiros', data:data.partners, backgroundColor:'rgba(139,92,246,0.65)', borderRadius:5 }]
+    },
+    options:baseOpts()
+  });
+
+  mkChart('chartProfit', {
+    type:'line',
+    data:{
+      labels:years,
+      datasets:[{ label:'Lucro (R$)', data:data.profit, borderColor:C.orange, backgroundColor:'rgba(249,115,22,0.1)', fill:true, tension:0.4, pointRadius:3, pointHoverRadius:5 }]
+    },
+    options:baseOpts('R$')
+  });
+
+  mkChart('chartIndPart', {
+    type:'bar',
+    data:{ labels:years, datasets:[{ label:'Participantes', data:data.participants, backgroundColor:'rgba(59,111,255,0.65)', borderRadius:5 }] },
+    options:baseOpts()
+  });
+
+  mkChart('chartIndROI', {
+    type:'line',
+    data:{ labels:years, datasets:[{ label:'ROI %', data:data.roi, borderColor:C.orange, backgroundColor:'rgba(249,115,22,0.1)', fill:true, tension:0.4, pointRadius:3 }] },
+    options:baseOpts('%')
+  });
+
+  mkChart('chartIndEmpresas', {
+    type:'bar',
+    data:{ labels:years, datasets:[{ label:'Empresas', data:data.companies, backgroundColor:'rgba(16,185,129,0.60)', borderRadius:5 }] },
+    options:baseOpts()
+  });
+
+  mkChart('chartFinCustos', {
+    type:'doughnut',
+    data:{
+      labels:['Marketing','Coffee Break','Estrutura','Brindes'],
+      datasets:[{ data:[18500,14200,31000,15500], backgroundColor:[C.orange,C.purple,C.blue,C.bright], borderWidth:0, hoverOffset:4 }]
+    },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ labels:{ color:C.tick, font:{ family:'Inter', size:11 } } } } }
+  });
+
+  mkChart('chartFinReceita', {
+    type:'doughnut',
+    data:{
+      labels:['Patrocínio','Inscrições'],
+      datasets:[{ data:[84000,44400], backgroundColor:[C.blue,C.green], borderWidth:0, hoverOffset:4 }]
+    },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ labels:{ color:C.tick, font:{ family:'Inter', size:11 } } } } }
+  });
+}
+
+function updateCharts() { initCharts(); }
+
+/* ══════════════════════════════════════
+   KPIs
+══════════════════════════════════════ */
+function initExecKPIs() {
+  const exec = [
+    { label:'Receita Total',  value:'R$128k', delta:'+8,8%',  up:true,  color:'ec-green' },
+    { label:'Lucro Líquido',  value:'R$49k',  delta:'+14,0%', up:true,  color:'ec-blue' },
+    { label:'Participantes',  value:'1.050',  delta:'+23,5%', up:true,  color:'ec-purple' },
+    { label:'ROI',            value:'62,1%',  delta:'+9,0%',  up:true,  color:'ec-orange' }
+  ];
+  document.getElementById('execGrid').innerHTML = exec.map(k=>`
+    <div class="exec-card ${k.color}">
+      <div class="exec-card-glow"></div>
+      <div class="exec-label">${k.label}</div>
+      <div class="exec-value">${k.value}</div>
+      <div class="exec-delta ${k.up?'delta-up':'delta-down'}">
+        <i class="fa fa-arrow-${k.up?'up':'down'}"></i> ${k.delta}
+      </div>
+      <div class="exec-vs">vs edição anterior</div>
+    </div>
+  `).join('');
+}
+
+function initKPIs() {
+  const kpis = [
+    { label:'Inscritos',      value:'1.420',  delta:'+20,3%', up:true  },
+    { label:'Empresas',       value:'80',     delta:'+17,6%', up:true  },
+    { label:'Parceiros',      value:'54',     delta:'+17,4%', up:true  },
+    { label:'Patrocinadores', value:'18',     delta:'+12,5%', up:true  },
+    { label:'Custos',         value:'R$79k',  delta:'+5,6%',  up:false },
+    { label:'NPS',            value:'89',     delta:'+3,4%',  up:true  },
+    { label:'Comparecimento', value:'73,9%',  delta:'+1,2%',  up:true  },
+    { label:'Voluntários',    value:'42',     delta:'+10,5%', up:true  },
+    { label:'Membros Equipe', value:'28',     delta:'+3,7%',  up:true  },
+    { label:'Dias de Prep.',  value:'87',     delta:'-4,4%',  up:true  }
+  ];
+  document.getElementById('kpiGrid').innerHTML = kpis.map(k=>`
+    <div class="kpi-card">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value">${k.value}</div>
+      <div class="kpi-delta ${k.up?'delta-up':'delta-down'}">
+        <i class="fa fa-arrow-${k.up?'up':'down'}"></i> ${k.delta}
+      </div>
+    </div>
+  `).join('');
+}
+
+function initAI() {
+  const pills = [
+    { icon:'fa-trophy',            text:'2026 tem o maior ROI da história da FECS: 62,1%',         type:'good' },
+    { icon:'fa-arrow-trend-up',    text:'Participantes cresceram 23,5% em relação a 2025',         type:'good' },
+    { icon:'fa-trophy',            text:'NPS atingiu 89 pontos — recorde histórico absoluto',       type:'good' },
+    { icon:'fa-triangle-exclamation', text:'Custo de estrutura subiu 21% acima da média histórica',type:'warn' },
+    { icon:'fa-circle-info',       text:'Parceiros cresceram por 6 edições consecutivas',          type:'info' }
+  ];
+  document.getElementById('aiPills').innerHTML = pills.map(p=>`
+    <div class="ai-pill ${p.type}"><i class="fa ${p.icon}"></i>${p.text}</div>
+  `).join('');
+}
+
+/* ══════════════════════════════════════
+   TIMELINE
+══════════════════════════════════════ */
+function initTimeline() {
+  document.getElementById('timelineContainer').innerHTML = editionsData.slice().reverse().map(e=>`
+    <div class="tl-card ${e.year===2026?'current':''}">
+      <div class="tl-year-col">
+        <div class="tl-year">${e.year}</div>
+        <div class="tl-dot"></div>
+      </div>
+      <div class="tl-main">
+        ${e.year===2026 ? '<div class="tl-status">Em andamento</div>' : ''}
+        <div class="tl-theme">${e.theme}</div>
+        <div class="tl-meta">
+          <span class="tl-chip"><i class="fa fa-user" style="margin-right:4px;font-size:10px;"></i>${e.mgr}</span>
+          <span class="tl-chip"><i class="fa fa-user-tie" style="margin-right:4px;font-size:10px;"></i>${e.vgr}</span>
+          <span class="tl-chip">${e.comp} empresas</span>
+        </div>
+        <div class="tl-challenge"><b>Desafio:</b> ${e.challenges}</div>
+        <div class="tl-learning" style="margin-top:4px;"><b>Aprendizado:</b> ${e.learnings}</div>
+        <div class="tl-btn">
+          <button class="btn btn-ghost" style="font-size:11.5px;padding:6px 13px;"><i class="fa fa-file-alt"></i> Ver Relatório</button>
+        </div>
+      </div>
+      <div class="tl-stats-col">
+        <div class="ts-item"><div class="ts-label">Inscritos</div><div class="ts-val">${e.inscribed.toLocaleString('pt-BR')}</div></div>
+        <div class="ts-item"><div class="ts-label">Participantes</div><div class="ts-val">${e.part.toLocaleString('pt-BR')}</div></div>
+        <div class="ts-item"><div class="ts-label">Receita</div><div class="ts-val">${e.rev}</div></div>
+        <div class="ts-item"><div class="ts-label">Custo</div><div class="ts-val">${e.cost}</div></div>
+        <div class="ts-item"><div class="ts-label">Lucro</div><div class="ts-val">${e.profit}</div></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ══════════════════════════════════════
+   PARTNERS
+══════════════════════════════════════ */
+function initPartners() {
+  const partners = [
+    { name:'Accenture Brasil',    resp:'Mariana Pinto',   contact:'mariana@accenture.com',  type:'Patrocinador Master', value:'R$20.000', year:'2024–2026', status:'active',   last:'Mar 2026' },
+    { name:'Nubank',              resp:'Lucas Carvalho',  contact:'lucas@nubank.com',        type:'Patrocinador Gold',   value:'R$12.000', year:'2025–2026', status:'active',   last:'Abr 2026' },
+    { name:'Magazine Luiza',      resp:'Fernanda Rocha',  contact:'fernandar@magalu.com',    type:'Patrocinador Silver', value:'R$8.000',  year:'2023–2025', status:'inactive', last:'Nov 2025' },
+    { name:'Sebrae Bahia',        resp:'Carlos Eduardo',  contact:'carlos@sebrae.ba',        type:'Parceiro Institucional',value:'R$5.000',year:'2022–2026', status:'active',   last:'Fev 2026' },
+    { name:'Bradesco BBI',        resp:'Juliana Menezes', contact:'juliana@bradesco.com',    type:'Patrocinador Bronze',  value:'R$4.000',year:'2026',      status:'active',   last:'Mai 2026' },
+    { name:'Totvs',               resp:'Rafael Lima',     contact:'rafael@totvs.com',        type:'Patrocinador Silver', value:'R$7.500',year:'2024–2026',  status:'active',   last:'Jan 2026' },
+    { name:'Ernst & Young',       resp:'Beatriz Sousa',   contact:'beatriz@ey.com',          type:'Parceiro de Conteúdo',value:'R$3.000',year:'2023',       status:'prospect', last:'Set 2023' },
+    { name:'Google for Startups', resp:'André Oliveira',  contact:'andre@google.com',        type:'Patrocinador Gold',   value:'R$15.000',year:'2025–2026', status:'active',   last:'Mar 2026' }
+  ];
+  document.getElementById('partnersTable').innerHTML = `
+    <thead><tr>
+      <th>Empresa</th><th>Responsável</th><th>Contato</th><th>Tipo</th><th>Valor</th><th>Período</th><th>Última Neg.</th><th>Status</th>
+    </tr></thead>
+    <tbody>${partners.map(p=>`<tr>
+      <td style="font-weight:600;color:var(--t1);">${p.name}</td>
+      <td>${p.resp}</td>
+      <td style="font-size:11.5px;">${p.contact}</td>
+      <td>${p.type}</td>
+      <td style="font-weight:600;color:var(--t1);">${p.value}</td>
+      <td>${p.year}</td>
+      <td>${p.last}</td>
+      <td><span class="status-badge badge-${p.status}">${p.status==='active'?'Ativo':p.status==='inactive'?'Inativo':'Prospect'}</span></td>
+    </tr>`).join('')}</tbody>`;
+}
+
+/* ══════════════════════════════════════
+   SUPPLIERS
+══════════════════════════════════════ */
+function initSuppliers() {
+  const suppliers = [
+    { name:'Buffet Sabores BA', cat:'Coffee Break',    contact:'(71)9999-1234', avg:'R$14.200', qual:'⭐⭐⭐⭐⭐', pont:'⭐⭐⭐⭐⭐', events:'5', obs:'Referência em qualidade e pontualidade' },
+    { name:'Print Center SSA',  cat:'Gráfica/Brindes', contact:'(71)9888-5678', avg:'R$8.500',  qual:'⭐⭐⭐⭐',  pont:'⭐⭐⭐⭐',  events:'4', obs:'Verificar prazo com 3 semanas de antecedência' },
+    { name:'Som & Luz Bahia',   cat:'Estrutura AV',    contact:'(71)9777-9876', avg:'R$22.000', qual:'⭐⭐⭐⭐⭐', pont:'⭐⭐⭐⭐',  events:'3', obs:'Melhor custo-benefício para estrutura de palco' },
+    { name:'Segurança Prime',   cat:'Segurança',       contact:'(71)9666-5432', avg:'R$6.800',  qual:'⭐⭐⭐⭐',  pont:'⭐⭐⭐⭐⭐', events:'4', obs:'Pedir credencial certificada dos agentes' },
+    { name:'Criativa Design',   cat:'Marketing',       contact:'(71)9555-3456', avg:'R$9.200',  qual:'⭐⭐⭐⭐⭐', pont:'⭐⭐⭐',    events:'6', obs:'Muito criativos; prazo pode ser ajustado' },
+    { name:'Foto&Vídeo SSA',    cat:'Audiovisual',     contact:'(71)9444-6789', avg:'R$7.400',  qual:'⭐⭐⭐⭐⭐', pont:'⭐⭐⭐⭐⭐', events:'5', obs:'Melhor portfólio para eventos corporativos' }
+  ];
+  document.getElementById('suppliersTable').innerHTML = `
+    <thead><tr><th>Nome</th><th>Categoria</th><th>Contato</th><th>Valor Médio</th><th>Qualidade</th><th>Pontualidade</th><th>Eventos</th><th>Observações</th></tr></thead>
+    <tbody>${suppliers.map(s=>`<tr>
+      <td style="font-weight:600;color:var(--t1);">${s.name}</td>
+      <td><span class="status-badge badge-active">${s.cat}</span></td>
+      <td style="font-size:11.5px;">${s.contact}</td>
+      <td style="font-weight:600;color:var(--t1);">${s.avg}</td>
+      <td>${s.qual}</td>
+      <td>${s.pont}</td>
+      <td style="text-align:center;">${s.events}×</td>
+      <td style="font-size:11.5px;">${s.obs}</td>
+    </tr>`).join('')}</tbody>`;
+}
+
+/* ══════════════════════════════════════
+   DOCS
+══════════════════════════════════════ */
+function initDocs() {
+  const docs = [
+    { name:'Checklist Geral',    icon:'📋', meta:'PDF · 3 páginas · Jun 2026',    cat:'Operacional' },
+    { name:'Contrato Parceiro',  icon:'📄', meta:'DOCX · 8 páginas · Mai 2026',   cat:'Jurídico' },
+    { name:'Modelo Patrocínio',  icon:'💼', meta:'PDF · 12 páginas · Abr 2026',   cat:'Comercial' },
+    { name:'Cronograma 2026',    icon:'📅', meta:'XLSX · 4 abas · Jun 2026',      cat:'Planejamento' },
+    { name:'Plano Financeiro',   icon:'💰', meta:'XLSX · 6 abas · Mar 2026',      cat:'Financeiro' },
+    { name:'Mapa do Evento',     icon:'🗺️', meta:'PDF · 2 páginas · Jun 2026',   cat:'Logístico' },
+    { name:'Ata de Reunião',     icon:'📝', meta:'DOCX · 1 página · Jun 2026',    cat:'Governança' },
+    { name:'Apres. Comercial',   icon:'🎯', meta:'PPTX · 24 slides · Mai 2026',   cat:'Comercial' },
+    { name:'Template Email',     icon:'✉️', meta:'HTML · Kit 6 modelos · Jun 2026',cat:'Marketing' },
+    { name:'Manual Voluntário',  icon:'📖', meta:'PDF · 10 páginas · Mai 2026',   cat:'RH' },
+    { name:'Script MC',          icon:'🎙️', meta:'DOCX · 5 páginas · Jun 2026',  cat:'Conteúdo' },
+    { name:'Relatório 2025',     icon:'📊', meta:'PDF · 42 páginas · Dez 2025',   cat:'Relatório' }
+  ];
+  document.getElementById('docsGrid').innerHTML = docs.map(d=>`
+    <div class="doc-card">
+      <div class="doc-icon">${d.icon}</div>
+      <div class="doc-name">${d.name}</div>
+      <div class="doc-meta">${d.meta}</div>
+      <div class="doc-cat">${d.cat}</div>
+      <div class="doc-actions">
+        <button class="doc-btn">Visualizar</button>
+        <button class="doc-btn primary">Baixar</button>
+      </div>
+    </div>`).join('');
+}
+
+/* ══════════════════════════════════════
+   REPORTS
+══════════════════════════════════════ */
+function initReports() {
+  document.getElementById('reportsGrid').innerHTML = editionsData.slice().reverse().map(e=>`
+    <div class="tl-card" style="grid-template-columns:1fr;" onmouseenter="this.style.borderColor='var(--border-hi)'" onmouseleave="this.style.borderColor='var(--border)'">
+      <div>
+        <div class="tl-status">${e.year}</div>
+        <div style="font-size:16px;font-weight:700;margin-bottom:8px;">${e.theme}</div>
+        <div style="font-size:11.5px;color:var(--t3);margin-bottom:14px;">Ger. ${e.mgr} · ${e.part.toLocaleString('pt-BR')} participantes · Lucro ${e.profit}</div>
+        <div style="display:flex;gap:7px;">
+          <button class="btn btn-primary" style="font-size:11.5px;padding:6px 12px;"><i class="fa fa-external-link-alt"></i> Abrir Relatório</button>
+          <button class="btn btn-ghost" style="font-size:11.5px;padding:6px 12px;"><i class="fa fa-download"></i> PDF</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+/* ══════════════════════════════════════
+   MATERIALS
+══════════════════════════════════════ */
+function initMaterials() {
+  const mats = [
+    { name:'Logo Principal',   type:'PNG / SVG', icon:'🎨', bg:'rgba(59,111,255,0.12)' },
+    { name:'Logo Branca',      type:'PNG / SVG', icon:'⬜', bg:'rgba(255,255,255,0.05)' },
+    { name:'Manual da Marca',  type:'PDF',       icon:'📐', bg:'rgba(249,115,22,0.12)' },
+    { name:'Post Instagram',   type:'PSD / AI',  icon:'📱', bg:'rgba(139,92,246,0.12)' },
+    { name:'Banner Evento',    type:'AI',        icon:'🖼️', bg:'rgba(16,185,129,0.12)' },
+    { name:'Cartão Visita',    type:'PDF',       icon:'💳', bg:'rgba(249,115,22,0.12)' },
+    { name:'Template Stories', type:'PSD',       icon:'📸', bg:'rgba(59,111,255,0.12)' },
+    { name:'Paleta de Cores',  type:'ASE',       icon:'🎭', bg:'rgba(139,92,246,0.12)' },
+    { name:'Tipografia',       type:'OTF / TTF', icon:'✏️', bg:'rgba(245,158,11,0.12)' },
+    { name:'Ícones FECS',      type:'SVG',       icon:'⭐', bg:'rgba(16,185,129,0.12)' },
+    { name:'Fotos 2025',       type:'ZIP · 48 fotos', icon:'📷', bg:'rgba(59,111,255,0.12)' },
+    { name:'Vídeo Teaser',     type:'MP4 · 30s', icon:'🎬', bg:'rgba(239,68,68,0.12)' }
+  ];
+  document.getElementById('materialsGrid').innerHTML = mats.map(m=>`
+    <div class="mat-card">
+      <div class="mat-thumb" style="background:${m.bg};">${m.icon}</div>
+      <div class="mat-info">
+        <div class="mat-name">${m.name}</div>
+        <div class="mat-type">${m.type}</div>
+      </div>
+    </div>`).join('');
+}
+
+/* ══════════════════════════════════════
+   LEARNINGS
+══════════════════════════════════════ */
+function initLearnings() {
+  const cats = [
+    { name:'Comercial', icon:'💼', color:'var(--orange)', items:[
+      { title:'Iniciar prospecção com 5 meses de antecedência', desc:'Empresas grandes têm ciclo de aprovação de 60–90 dias. Começar cedo evita perda de oportunidade.', tags:['Timing','Patrocínio'] },
+      { title:'Criar deck diferenciado por segmento', desc:'Apresentação genérica reduz taxa de conversão. Personalizar para TI, financeiro e varejo aumenta em 40%.', tags:['Conversão','Deck'] },
+      { title:'Ter sempre um Plano B para o patrocinador master', desc:'Dependência de um único âncora é risco crítico. Sempre ter segundo colocado pronto para assumir.', tags:['Risco','Patrocínio'], type:'warn' }
+    ]},
+    { name:'Marketing', icon:'📢', color:'var(--purple)', items:[
+      { title:'Lançar campanha de inscrições 8 semanas antes', desc:'Taxa de conversão é maior nas primeiras semanas. Urgência artificial funciona nas últimas 72h.', tags:['Campanhas','Conversão'] },
+      { title:'Usar conteúdo gerado por participantes anteriores', desc:'Depoimentos em vídeo de ex-participantes geram 3× mais cliques do que posts institucionais.', tags:['Social Proof','Conteúdo'], type:'good' },
+      { title:'Criar grupo exclusivo no WhatsApp dos inscritos', desc:'Canal de comunicação direta reduz dúvidas e aumenta comparecimento em cerca de 15%.', tags:['Engajamento','CRM'] }
+    ]},
+    { name:'Operações', icon:'⚙️', color:'var(--blue)', items:[
+      { title:'Montar checklist com 90 dias de antecedência', desc:'Checklist detalhado por área evita imprevistos na semana do evento.', tags:['Planejamento','Checklist'] },
+      { title:'Realizar simulação completa 1 semana antes', desc:'Ensaio geral com toda a equipe e fornecedores reduz falhas na execução em aproximadamente 70%.', tags:['Execução','Qualidade'], type:'good' },
+      { title:'Dimensionar fila de credenciamento para 20% acima', desc:'Picos de entrada no primeiro horário sempre superam a previsão. Ter mais módulos evita filas longas.', tags:['Credenciamento','UX'] }
+    ]},
+    { name:'Financeiro', icon:'💰', color:'var(--green)', items:[
+      { title:'Reservar 10% do orçamento como contingência', desc:'Imprevistos ocorrem em 100% das edições. Fundo de contingência evita déficit.', tags:['Gestão','Risco'], type:'warn' },
+      { title:'Separar conta bancária exclusiva para o evento', desc:'Misturar com conta corrente da EJ gera confusão no DRE e dificulta auditoria.', tags:['Controle','Governança'] },
+      { title:'Emitir notas fiscais para todos os patrocinadores', desc:'Empresas exigem NF para liberar pagamento. Sem CNPJ próprio, usar conta da EJ via contrato.', tags:['Fiscal','Compliance'] }
+    ]},
+    { name:'RH', icon:'👥', color:'var(--amber)', items:[
+      { title:'Onboarding de voluntários com 2 semanas de antecedência', desc:'Voluntários treinados com antecedência reduzem erros operacionais e melhoram experiência.', tags:['Voluntários','Treinamento'], type:'good' },
+      { title:'Criar manual do voluntário digitalizado', desc:'Doc com rotas, contatos de emergência, postos e scripts. Disponível no celular evita dúvidas no dia.', tags:['Manual','Operações'] }
+    ]}
+  ];
+  document.getElementById('learningsContainer').innerHTML = cats.map(cat=>`
+    <div class="learn-cat">
+      <div class="learn-cat-header">
+        <div class="learn-cat-title">
+          <span style="font-size:18px;">${cat.icon}</span>
+          <span style="color:${cat.color}">${cat.name}</span>
+        </div>
+        <span class="learn-count">${cat.items.length} aprendizados</span>
+      </div>
+      ${cat.items.map(item=>`
+        <div class="learn-item">
+          <div class="learn-title">${item.title}</div>
+          <div class="learn-desc">${item.desc}</div>
+          <div class="learn-tags">${item.tags.map(t=>`<span class="learn-tag ${item.type||''}">${t}</span>`).join('')}</div>
+        </div>`).join('')}
+    </div>`).join('');
+}
+
+/* ══════════════════════════════════════
+   INIT
+══════════════════════════════════════ */
+function initAll() {
+  initExecKPIs();
+  initKPIs();
+  initAI();
+  setTimeout(initCharts, 80);
+  initTimeline();
+  initPartners();
+  initSuppliers();
+  initDocs();
+  initReports();
+  initMaterials();
+  initLearnings();
+}
+</script>
+</body>
+</html>
